@@ -134,15 +134,35 @@ textarea:focus{border-color:var(--saffron)}
 @keyframes fall{to{transform:translateY(105vh) rotate(720deg);opacity:.15}}
 .toast{position:fixed;z-index:130;left:50%;bottom:calc(var(--nav) + 18px);transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ink);color:white;padding:12px 16px;border-radius:999px;font-weight:850;transition:.25s;max-width:92vw;text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+.settings-btn{width:44px;height:44px;border-radius:15px;border:2px solid var(--line);background:white;font-size:21px;box-shadow:0 3px 0 var(--line);display:grid;place-items:center;flex:0 0 auto}
+.settings-btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.18)}
+.modal-box.settings-box{text-align:left;max-height:88vh;overflow-y:auto}
+.settings-box h2{margin:2px 0 4px}
+.setting{padding:16px 0;border-bottom:2px dashed var(--line)}
+.setting:last-of-type{border-bottom:0}
+.setting label{display:block;font-weight:950;margin-bottom:4px}
+.setting .hint{color:var(--muted);font-size:.88rem;line-height:1.45;margin:0 0 10px}
+.setting select{width:100%;padding:13px 14px;border:3px solid var(--line);border-radius:15px;background:#fffdf7;font-weight:800;color:var(--ink)}
+.setting select:focus{border-color:var(--saffron);outline:none}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.seg button{border:3px solid var(--line);background:#fffdf7;border-radius:15px;padding:12px 6px;font-weight:900;box-shadow:0 3px 0 var(--line)}
+.seg button.active{background:var(--green);border-color:var(--green);color:white;box-shadow:0 3px 0 var(--green-dark)}
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.switch{width:64px;height:38px;border-radius:999px;border:3px solid var(--line);background:#eee2c8;position:relative;flex:0 0 auto;transition:.18s}
+.switch:after{content:"";position:absolute;top:3px;left:4px;width:26px;height:26px;border-radius:50%;background:white;box-shadow:0 2px 5px rgba(0,0,0,.22);transition:.18s}
+.switch.on{background:var(--leaf);border-color:var(--green)}
+.switch.on:after{left:28px}
+.audio-status{border-radius:15px;padding:12px 14px;line-height:1.5;font-weight:750;background:var(--soft-green);border:2px solid #a9dcb8;color:var(--green-dark)}
+.audio-status.warn{background:#fff4d6;border-color:#f2d492;color:#6d4c00}
 .empty{text-align:center;padding:34px 18px;color:var(--muted)}
-@media(max-width:620px){.grid{grid-template-columns:1fr}.brand small{display:none}.pill{padding:6px 8px}.lesson-card{grid-template-columns:54px 1fr auto;padding:13px}.node{width:50px;height:50px}.phrase{grid-template-columns:1fr auto}.phrase .mic-btn{display:none}.hero{padding:22px 18px}main{padding-left:13px;padding-right:13px}}
+@media(max-width:620px){.grid{grid-template-columns:1fr}.brand small{display:none}.brand{gap:8px}.logo{width:38px;height:38px;border-radius:13px;font-size:20px}.brand>div{min-width:0}.brand strong{font-size:.8rem;overflow:hidden;text-overflow:ellipsis}.stats{gap:5px;align-items:center;flex:0 0 auto}.pill{padding:5px 6px;font-size:.74rem}.settings-btn{width:40px;height:40px;font-size:19px}.topbar{gap:8px;padding-left:10px;padding-right:10px}.lesson-card{grid-template-columns:54px 1fr auto;padding:13px}.node{width:50px;height:50px}.phrase{grid-template-columns:1fr auto}.phrase .mic-btn{display:none}.hero{padding:22px 18px}main{padding-left:13px;padding-right:13px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
 <header class="topbar">
   <div class="brand"><div class="logo">🇫🇷</div><div><strong>French for my friend Sneha</strong><small>Made with care for Sneha</small></div></div>
-  <div class="stats"><span class="pill fire">🔥 <span id="streak">1</span></span><span class="pill xp">⭐ <span id="xp">0</span> XP</span></div>
+  <div class="stats"><span class="pill fire">🔥 <span id="streak">1</span></span><span class="pill xp">⭐ <span id="xp">0</span> XP</span><button class="settings-btn" aria-label="Options" title="Options" onclick="openSettings()">⚙️</button></div>
 </header>
 <main id="app" aria-live="polite"></main>
 <nav class="bottom-nav" aria-label="Main navigation">
@@ -195,8 +215,10 @@ function todayKey(d=new Date()){
 }
 function dayNumber(){const [y,m,d]=todayKey().split("-").map(Number);return Math.floor(Date.UTC(y,m-1,d)/86400000)}
 function loadState(){
-  let s={xp:0,streak:1,lastDay:todayKey(),completed:[],mistakes:{},challenge:{},encouragement:0};
+  let s={xp:0,streak:1,lastDay:todayKey(),completed:[],mistakes:{},challenge:{},encouragement:0,settings:{voiceURI:"",rate:.88,uiSounds:true}};
   try{const raw=localStorage.getItem(KEY); if(raw)s={...s,...JSON.parse(raw)}}catch(e){}
+  s.settings={voiceURI:"",rate:.88,uiSounds:true,...(s.settings||{})};
+  if(![.72,.88,1].includes(Number(s.settings.rate)))s.settings.rate=.88;
   const today=todayKey();
   if(s.lastDay!==today){
     const diff=Math.round((Date.parse(today)-Date.parse(s.lastDay||today))/86400000);
@@ -208,10 +230,129 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){} d
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function norm(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[’]/g,"'").replace(/[^a-z0-9' ]/g," ").replace(/\s+/g," ").trim()}
 function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2600)}
-function speak(text){
-  if(!("speechSynthesis" in window)){toast("Audio is not available in this browser.");return}
-  speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text);u.lang="fr-FR";u.rate=.88;
-  const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith("fr"));if(v)u.voice=v;speechSynthesis.speak(u);
+// Safe argument for inline onclick='...' handlers: JSON double quotes inside
+// single-quoted attributes, with &, <, > and ' unicode-escaped so the browser
+// can never break the attribute (the old onclick="speak("...")" never ran).
+function jsArg(v){return JSON.stringify(String(v??"")).replace(/&/g,"\\u0026").replace(/</g,"\\u003c").replace(/>/g,"\\u003e").replace(/'/g,"\\u0027")}
+let availableVoices=[],currentUtterance=null,speechTimer=null,speechWatchdog=null,audioContext=null;
+function refreshVoices(){
+  if(!("speechSynthesis" in window))return availableVoices;
+  try{const list=speechSynthesis.getVoices();if(list&&list.length)availableVoices=list}catch(e){}
+  return availableVoices;
+}
+function frenchVoices(){
+  return refreshVoices().filter(v=>v.lang&&v.lang.toLowerCase().replace("_","-").startsWith("fr"))
+    .sort((a,b)=>((b.lang.toLowerCase()==="fr-fr")-(a.lang.toLowerCase()==="fr-fr"))||((b.localService?1:0)-(a.localService?1:0))||((b.default?1:0)-(a.default?1:0))||a.name.localeCompare(b.name));
+}
+function chosenVoice(){
+  const fr=frenchVoices();
+  return fr.find(v=>v.voiceURI===state.settings.voiceURI)||fr[0]||null;
+}
+function audioStatus(){
+  if(!("speechSynthesis" in window))return {ok:false,text:"🔇 Audio is not available in this browser. Try Chrome on Android or Safari on iPhone."};
+  const fr=frenchVoices();
+  if(fr.length)return {ok:true,text:`🔊 French voice ready: ${chosenVoice().name}. Tap “Test the voice” to hear it.`};
+  if(availableVoices.length)return {ok:false,text:"⚠️ No French voice was found on this phone, so the app will use the default voice. For real French pronunciation, install a French voice in your phone settings (Android: Settings → Accessibility → Text-to-speech → install French)."};
+  return {ok:false,text:"⏳ Voices are still loading. Wait a second, then tap “Test the voice”."};
+}
+function speak(text,forceNoVoice=false){
+  const clean=String(text||"").trim();if(!clean)return;
+  if(!("speechSynthesis" in window)){toast("🔇 Audio is not available in this browser.");return}
+  refreshVoices();
+  const start=()=>{
+    const voice=forceNoVoice?null:chosenVoice();
+    const u=new SpeechSynthesisUtterance(clean);
+    currentUtterance=u; // keep a reference: some browsers drop unreferenced utterances silently
+    u.lang=(voice&&voice.lang)||"fr-FR";
+    if(voice)u.voice=voice;
+    u.rate=Number(state.settings.rate)||.88;u.pitch=1;u.volume=1;
+    u.onend=()=>{if(currentUtterance===u)currentUtterance=null;clearInterval(speechWatchdog)};
+    u.onerror=e=>{
+      if(currentUtterance===u)currentUtterance=null;clearInterval(speechWatchdog);
+      const err=(e&&e.error)||"";
+      if(err==="interrupted"||err==="canceled")return;
+      if(voice&&!forceNoVoice){speak(clean,true);return} // retry once with the default voice
+      toast("🔇 The voice could not play. Check your phone volume and French voice in Options ⚙️");
+    };
+    try{if(speechSynthesis.paused)speechSynthesis.resume()}catch(e){}
+    speechSynthesis.speak(u);
+    clearInterval(speechWatchdog);
+    speechWatchdog=setInterval(()=>{try{if(speechSynthesis.speaking&&speechSynthesis.paused)speechSynthesis.resume();if(!speechSynthesis.speaking)clearInterval(speechWatchdog)}catch(e){clearInterval(speechWatchdog)}},4000);
+  };
+  clearTimeout(speechTimer);
+  if(speechSynthesis.speaking||speechSynthesis.pending){
+    // Cancelling and speaking in the same tick makes Chrome swallow the new
+    // utterance, so give the engine a short beat before starting again.
+    speechSynthesis.cancel();speechTimer=setTimeout(start,180);
+  }else start();
+}
+if("speechSynthesis" in window){
+  refreshVoices();
+  speechSynthesis.addEventListener?.("voiceschanged",()=>{refreshVoices();const sel=document.getElementById("voice-select");if(sel&&document.activeElement!==sel)openSettings()});
+}
+function playUiSound(kind){
+  if(!state.settings.uiSounds)return;
+  try{
+    audioContext=audioContext||new (window.AudioContext||window.webkitAudioContext)();
+    if(audioContext.state==="suspended")audioContext.resume();
+    const notes=kind==="success"?[660,880]:kind==="error"?[220]:[520];
+    notes.forEach((freq,i)=>{
+      const osc=audioContext.createOscillator(),gain=audioContext.createGain(),t=audioContext.currentTime+i*.09;
+      osc.type="sine";osc.frequency.value=freq;
+      gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(.12,t+.02);gain.gain.exponentialRampToValueAtTime(.0001,t+.18);
+      osc.connect(gain).connect(audioContext.destination);osc.start(t);osc.stop(t+.2);
+    });
+  }catch(e){}
+}
+function setVoice(uri){state.settings.voiceURI=uri;save();speak("Bonjour Sneha !")}
+function setSpeechRate(rate){state.settings.rate=rate;save();openSettings();speak("Bonjour Sneha ! Bienvenue !")}
+function toggleUiSounds(){state.settings.uiSounds=!state.settings.uiSounds;save();openSettings();if(state.settings.uiSounds)playUiSound("success")}
+function openSettings(confirmReset=false){
+  refreshVoices();
+  const fr=frenchVoices(),status=audioStatus(),rate=Number(state.settings.rate)||.88;
+  const voiceOptions=fr.length
+    ? `<option value="" ${!state.settings.voiceURI?"selected":""}>Automatic (best French voice)</option>`+fr.map(v=>`<option value="${esc(v.voiceURI)}" ${state.settings.voiceURI===v.voiceURI?"selected":""}>${esc(v.name)} (${esc(v.lang)})</option>`).join("")
+    : `<option value="">No French voice found — automatic fallback</option>`;
+  showModal(`<div class="settings-box">
+    <div class="row"><h2>⚙️ Options</h2><button class="settings-btn" aria-label="Close options" onclick="closeModal()">✕</button></div>
+    <p class="muted" style="margin:0">Make the app comfortable for you, Sneha. Your choices are saved on this phone.</p>
+    <div class="setting">
+      <label for="voice-select">🇫🇷 French voice</label>
+      <p class="hint">Choose the voice that reads French words and phrases.</p>
+      <select id="voice-select" ${fr.length?"":"disabled"} onchange="setVoice(this.value)">${voiceOptions}</select>
+      <div class="audio-status ${status.ok?"":"warn"}" style="margin-top:12px">${esc(status.text)}</div>
+      <button class="btn btn-saffron btn-block" style="margin-top:12px" onclick="speak('Bonjour Sneha ! Bienvenue dans ton application de français !')">🔊 Test the voice</button>
+    </div>
+    <div class="setting">
+      <label>🐢 Voice speed</label>
+      <p class="hint">Slow is perfect when you are learning new sounds.</p>
+      <div class="seg">
+        <button class="${rate===.72?"active":""}" onclick="setSpeechRate(.72)">Slow</button>
+        <button class="${rate===.88?"active":""}" onclick="setSpeechRate(.88)">Normal</button>
+        <button class="${rate===1?"active":""}" onclick="setSpeechRate(1)">Fast</button>
+      </div>
+    </div>
+    <div class="setting">
+      <div class="switch-row"><div><label style="margin:0">🎵 App sounds</label><p class="hint" style="margin:4px 0 0">Little sounds when you answer. The French voice stays on.</p></div>
+      <button class="switch ${state.settings.uiSounds?"on":""}" role="switch" aria-checked="${state.settings.uiSounds}" aria-label="App sounds" onclick="toggleUiSounds()"></button></div>
+    </div>
+    <div class="setting">
+      <label>🌱 Start again</label>
+      <p class="hint">Erase XP, completed lessons, mistakes and challenge texts on this phone. Your options stay.</p>
+      ${confirmReset
+        ? `<div class="audio-status warn">Are you sure? This cannot be undone.</div>
+           <div class="grid" style="margin-top:12px"><button class="btn btn-soft" onclick="openSettings()">Cancel</button><button class="btn btn-terra" onclick="resetProgress()">Yes, erase</button></div>`
+        : `<button class="btn btn-soft btn-block" onclick="openSettings(true)">Reset my progress</button>`}
+    </div>
+    <button class="btn btn-primary btn-block" style="margin-top:18px" onclick="closeModal()">Done ✓</button>
+  </div>`);
+  document.getElementById("modal-box").classList.add("settings-box");
+}
+function resetProgress(){
+  const settings=state.settings;
+  state={xp:0,streak:1,lastDay:todayKey(),completed:[],mistakes:{},challenge:{},encouragement:0,settings};
+  reviewQueue=[];reviewIndex=0;reviewFlipped=false;answered.clear();save();closeModal();setTab("home");
+  toast("🌱 Fresh start! Bon courage, Sneha.");
 }
 function listenPractice(target){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -250,13 +391,14 @@ function homeView(){
     <button class="btn btn-primary btn-block" onclick="openLesson('${next.id}')">▶ Continue: ${esc(next.title)}</button>
   </section>
   <h2>☀️ Word of the day</h2>
-  <section class="card word-day"><div><div class="fr-big">${esc(w.fr)}</div><p style="margin:4px 0"><strong>${esc(w.en)}</strong> · ${esc(w.theme)}</p><p class="example"><em>${esc(w.example)}</em><br>${esc(w.exampleEn)}</p></div><button class="audio-btn" aria-label="Listen" onclick="speak(${JSON.stringify(w.fr)})">🔊</button></section>
+  <section class="card word-day"><div><div class="fr-big">${esc(w.fr)}</div><p style="margin:4px 0"><strong>${esc(w.en)}</strong> · ${esc(w.theme)}</p><p class="example"><em>${esc(w.example)}</em><br>${esc(w.exampleEn)}</p></div><button class="audio-btn" aria-label="Listen" onclick='speak(${jsArg(w.fr)})'>🔊</button></section>
   <h2>Choose your path</h2>
   <div class="grid">
     ${menuCard("🗺️","15 lessons","A1 to B1, with grammar, dialogues and exercises.","lessons")}
     ${menuCard("🌼","602 words","12 friendly themes to explore and hear.","words")}
     ${menuCard("🔎","Dictionary","Search in French or English, anytime.","dictionary")}
     ${menuCard("🔁","Smart review","The app remembers your mistakes and helps you fix them.","review")}
+    <button class="card clickable" style="text-align:left" onclick="openSettings()"><div class="icon-badge">⚙️</div><h3>Options</h3><p class="muted" style="margin:0">French voice, speed, app sounds and reset.</p></button>
   </div>
   <h2>✍️ Today's challenge</h2>
   <section class="card"><p><strong>Learn this:</strong></p><p class="fr-big" style="font-size:1.35rem">${esc(ch.learn)}</p><p>${esc(ch.question)}</p><button class="btn btn-saffron btn-block" onclick="setTab('challenge')">Write my text →</button></section>`;
@@ -275,9 +417,9 @@ function lessonDetail(l){
   <h2>📘 Understand</h2>
   ${l.grammar.map(g=>`<article class="grammar-card"><h3>${esc(g.h)}</h3><p>${esc(g.body)}</p>${g.table?tableHtml(g.table):""}${g.note?`<div class="tip">💡 ${esc(g.note)}</div>`:""}</article>`).join("")}
   <h2>🗣️ Useful phrases</h2><p class="muted">Tap 🔊 to listen. Tap 🎙️ to practise speaking.</p>
-  <section class="phrase-card">${l.phrases.map(p=>`<div class="phrase"><div><div class="fr">${esc(p.fr)}</div><div class="en">${esc(p.en)}</div></div><button class="audio-btn" aria-label="Listen to phrase" onclick="speak(${JSON.stringify(p.fr)})">🔊</button><button class="mic-btn" aria-label="Practise speaking" onclick="listenPractice(${JSON.stringify(p.fr)})">🎙️</button></div>`).join("")}</section>
+  <section class="phrase-card">${l.phrases.map(p=>`<div class="phrase"><div><div class="fr">${esc(p.fr)}</div><div class="en">${esc(p.en)}</div></div><button class="audio-btn" aria-label="Listen to phrase" onclick='speak(${jsArg(p.fr)})'>🔊</button><button class="mic-btn" aria-label="Practise speaking" onclick='listenPractice(${jsArg(p.fr)})'>🎙️</button></div>`).join("")}</section>
   <h2>💬 Dialogue</h2><div class="row wrap"><p class="muted" style="margin:0">${esc(l.dialogue.title)}</p><button class="btn btn-soft" onclick="hideDialogueEn=!hideDialogueEn;render()">${hideDialogueEn?"Show English":"Hide English"}</button></div>
-  <section class="dialogue-card ${hideDialogueEn?"hide-en":""}">${l.dialogue.lines.map(line=>`<div class="bubble"><div class="speaker">${esc(line.speaker)} <button class="back" style="float:right;padding:0" aria-label="Listen" onclick="speak(${JSON.stringify(line.fr)})">🔊</button></div><div class="fr">${esc(line.fr)}</div><div class="en">${esc(line.en)}</div></div>`).join("")}</section>
+  <section class="dialogue-card ${hideDialogueEn?"hide-en":""}">${l.dialogue.lines.map(line=>`<div class="bubble"><div class="speaker">${esc(line.speaker)} <button class="back" style="float:right;padding:0" aria-label="Listen" onclick='speak(${jsArg(line.fr)})'>🔊</button></div><div class="fr">${esc(line.fr)}</div><div class="en">${esc(line.en)}</div></div>`).join("")}</section>
   <h2>🎯 Exercises</h2><p class="muted">Answer all 10. Mistakes are saved for smart review — that is how learning works.</p>
   ${l.exercises.map((ex,i)=>exerciseHtml(l,ex,i)).join("")}
   <button class="btn btn-primary btn-block" style="margin-top:22px" onclick="completeLesson('${l.id}')">${done?"Finish again and celebrate 🎉":"Complete this lesson 🎉"}</button>`;
@@ -287,7 +429,7 @@ function exerciseHtml(l,ex,i){
   const key=`${l.id}-${i}`;
   let body="";
   if(ex.type==="mcq")body=`<div class="options">${ex.options.map((o,j)=>`<button class="option" id="opt-${key}-${j}" onclick="answerMcq('${l.id}',${i},${j})">${esc(o)}</button>`).join("")}</div>`;
-  else if(ex.type==="listen")body=`<button class="btn btn-saffron" onclick="speak(${JSON.stringify(ex.audio||ex.answer)})">🔊 Listen</button><div style="height:10px"></div><input class="answer-input" id="input-${key}" placeholder="Type what you hear in French…" autocomplete="off"><div style="height:10px"></div><button class="btn btn-primary" onclick="answerText('${l.id}',${i})">Check</button>`;
+  else if(ex.type==="listen")body=`<button class="btn btn-saffron" onclick='speak(${jsArg(ex.audio||ex.answer)})'>🔊 Listen</button><div style="height:10px"></div><input class="answer-input" id="input-${key}" placeholder="Type what you hear in French…" autocomplete="off"><div style="height:10px"></div><button class="btn btn-primary" onclick="answerText('${l.id}',${i})">Check</button>`;
   else body=`<input class="answer-input" id="input-${key}" placeholder="Type your answer in French…" autocomplete="off"><div style="height:10px"></div><button class="btn btn-primary" onclick="answerText('${l.id}',${i})">Check</button>`;
   return `<article class="exercise-card" id="ex-${key}"><div class="tiny muted" style="font-weight:900;text-transform:uppercase;letter-spacing:.06em">Exercise ${i+1} · ${ex.type}</div><div class="q">${esc(ex.q)}</div>${body}<div class="feedback" id="fb-${key}"></div></article>`;
 }
@@ -300,26 +442,26 @@ function answerMcq(lessonId,i,choice){
   const l=LESSONS.find(x=>x.id===lessonId),ex=l.exercises[i],key=`${lessonId}-${i}`,ok=choice===ex.answer;
   ex.options.forEach((_,j)=>{const b=document.getElementById(`opt-${key}-${j}`);if(b){b.classList.toggle("correct",j===ex.answer);b.classList.toggle("wrong",j===choice&&!ok);b.classList.toggle("selected",j===choice)}});
   if(!answered.has(key)){answered.set(key,ok);if(ok)addXP(5);else recordMistake(key,`${l.title} — exercise ${i+1}`,ex.q+" Correct answer: "+ex.options[ex.answer])}
-  if(ok)clearMistake(key);feedback(key,ok,ex,ex.options[ex.answer]);
+  if(ok)clearMistake(key);playUiSound(ok?"success":"error");feedback(key,ok,ex,ex.options[ex.answer]);
 }
 function answerText(lessonId,i){
   const l=LESSONS.find(x=>x.id===lessonId),ex=l.exercises[i],key=`${lessonId}-${i}`,input=document.getElementById("input-"+key);
   const ok=norm(input.value)===norm(ex.answer);
   input.style.borderColor=ok?"var(--green)":"var(--terra)";
   if(!answered.has(key)){answered.set(key,ok);if(ok)addXP(5);else recordMistake(key,`${l.title} — exercise ${i+1}`,ex.q+" Correct answer: "+ex.answer)}
-  if(ok)clearMistake(key);feedback(key,ok,ex,ex.answer);
+  if(ok)clearMistake(key);playUiSound(ok?"success":"error");feedback(key,ok,ex,ex.answer);
 }
 function completeLesson(id){
   const l=LESSONS.find(x=>x.id===id);
   if(answered.size<l.exercises.length){toast(`Try all 10 exercises first — you have done ${answered.size}.`);const missing=l.exercises.findIndex((_,i)=>!answered.has(`${id}-${i}`));document.getElementById(`ex-${id}-${missing}`)?.scrollIntoView({behavior:"smooth",block:"center"});return}
   if(!state.completed.includes(id)){state.completed.push(id);addXP(30)}
-  const msg=ENCOURAGEMENTS[state.encouragement%ENCOURAGEMENTS.length];state.encouragement++;save();confetti();
+  const msg=ENCOURAGEMENTS[state.encouragement%ENCOURAGEMENTS.length];state.encouragement++;save();playUiSound("success");confetti();
   showModal(`<div class="trophy">🏆</div><h2 style="margin-top:4px">Lesson complete!</h2><p><strong>${esc(l.title)}</strong></p><div class="note" style="text-align:left">${esc(msg)}</div><button class="btn btn-primary btn-block" onclick="closeModal();setTab('lessons')">Continue my path →</button>`);
 }
 function themeChips(active,fn){return `<div class="chips"><button class="chip ${active==="all"?"active":""}" onclick="${fn}('all')">🌈 All themes</button>${THEMES.map(t=>`<button class="chip ${active===t.id?"active":""}" onclick="${fn}('${t.id}')">${t.icon} ${esc(t.name)} (${t.words.length})</button>`).join("")}</div>`}
 function setWordTheme(id){wordTheme=id;render()}
 function setDictTheme(id){dictTheme=id;render();const s=document.getElementById("dict-search");if(s)s.focus()}
-function vocabItem(w){return `<article class="vocab-item"><div><div class="fr">${esc(w.fr)}</div><div class="en">${esc(w.en)} <span class="muted">· ${w.icon} ${esc(w.theme)}</span></div><div class="example"><em>${esc(w.example)}</em><br>${esc(w.exampleEn)}</div></div><button class="audio-btn" aria-label="Listen" onclick="speak(${JSON.stringify(w.fr)})">🔊</button></article>`}
+function vocabItem(w){return `<article class="vocab-item"><div><div class="fr">${esc(w.fr)}</div><div class="en">${esc(w.en)} <span class="muted">· ${w.icon} ${esc(w.theme)}</span></div><div class="example"><em>${esc(w.example)}</em><br>${esc(w.exampleEn)}</div></div><button class="audio-btn" aria-label="Listen" onclick='speak(${jsArg(w.fr)})'>🔊</button></article>`}
 function wordsView(){
   const list=ALL_WORDS.filter(w=>(wordTheme==="all"||w.themeId===wordTheme)&&(!wordQuery||norm(w.fr+" "+w.en).includes(norm(wordQuery))));
   return `<span class="eyebrow">🌼 Vocabulary garden</span><h1 style="font-size:2.4rem">602 words to grow</h1><p class="lead">Explore by theme, listen to every word, and read a real example sentence.</p>
@@ -345,7 +487,7 @@ function reviewView(){
   const mistakes=Object.values(state.mistakes).sort((a,b)=>b.count-a.count);
   const card=reviewQueue[reviewIndex%reviewQueue.length];
   return `<span class="eyebrow">🔁 Smart review</span><h1 style="font-size:2.4rem">Review what matters</h1><p class="lead">Your mistakes come back first, mixed with friendly flashcards. Small reviews, big memory.</p>
-  <div class="flashcard" onclick="reviewFlipped=!reviewFlipped;render()"><div><div class="tiny muted" style="font-weight:950;text-transform:uppercase;letter-spacing:.07em">${card.mistake?"⭐ From your mistakes":"🌼 Flashcard"} · ${reviewIndex+1}/${reviewQueue.length}</div><div class="front">${esc(card.front)}</div>${reviewFlipped?`<div class="backside">${esc(card.back).replace(/\n/g,"<br>")}</div>`:`<p class="muted">Tap the card to reveal</p>`}${card.audio?`<button class="audio-btn" style="margin-top:16px" onclick="event.stopPropagation();speak(${JSON.stringify(card.audio)})">🔊</button>`:""}</div></div>
+  <div class="flashcard" onclick="reviewFlipped=!reviewFlipped;render()"><div><div class="tiny muted" style="font-weight:950;text-transform:uppercase;letter-spacing:.07em">${card.mistake?"⭐ From your mistakes":"🌼 Flashcard"} · ${reviewIndex+1}/${reviewQueue.length}</div><div class="front">${esc(card.front)}</div>${reviewFlipped?`<div class="backside">${esc(card.back).replace(/\n/g,"<br>")}</div>`:`<p class="muted">Tap the card to reveal</p>`}${card.audio?`<button class="audio-btn" style="margin-top:16px" onclick='event.stopPropagation();speak(${jsArg(card.audio)})'>🔊</button>`:""}</div></div>
   <div class="grid" style="margin-top:14px"><button class="btn btn-soft" onclick="reviewAnswer(false)">↻ Still learning</button><button class="btn btn-primary" onclick="reviewAnswer(true)">✓ I know this</button></div>
   <button class="btn btn-saffron btn-block" style="margin-top:12px" onclick="buildReview();render()">🔀 New random review</button>
   <h2>🎯 Tes points à travailler</h2>
@@ -361,7 +503,7 @@ function reviewAnswer(known){
 function challengeView(){
   const ch=CHALLENGES[Math.abs(dayNumber())%CHALLENGES.length],key=todayKey(),saved=state.challenge[key]||"";
   return `<span class="eyebrow">✍️ Daily challenge</span><h1 style="font-size:2.4rem">Today's little text</h1><p class="lead">Learn the model, write your own short text in French, then copy it and send it to Erwann.</p>
-  <section class="card"><h3>1. Learn this model</h3><p class="fr-big" style="font-size:1.35rem">${esc(ch.learn)}</p><button class="btn btn-saffron" onclick="speak(${JSON.stringify(ch.learn)})">🔊 Listen</button></section>
+  <section class="card"><h3>1. Learn this model</h3><p class="fr-big" style="font-size:1.35rem">${esc(ch.learn)}</p><button class="btn btn-saffron" onclick='speak(${jsArg(ch.learn)})'>🔊 Listen</button></section>
   <section class="card" style="margin-top:14px"><h3>2. Your question</h3><p>${esc(ch.question)}</p>
   <textarea id="challenge-text" placeholder="Écris ton petit texte ici… Write your little text here…" oninput="saveChallenge(this.value)">${esc(saved)}</textarea>
   <div class="row"><span class="muted small"><span id="word-count">${countWords(saved)}</span> words</span><span class="muted small">Saved on this phone</span></div>
@@ -379,7 +521,7 @@ async function shareChallenge(){
   if(navigator.share){try{await navigator.share({title:"My French text for Erwann",text});addXP(5);return}catch(e){if(e.name==="AbortError")return}}
   copyChallenge();
 }
-function showModal(html){document.getElementById("modal-box").innerHTML=html;document.getElementById("modal").classList.add("show")}
+function showModal(html){const box=document.getElementById("modal-box");box.classList.remove("settings-box");box.innerHTML=html;document.getElementById("modal").classList.add("show")}
 function closeModal(){document.getElementById("modal").classList.remove("show")}
 document.getElementById("modal").addEventListener("click",e=>{if(e.target.id==="modal")closeModal()});
 function confetti(){

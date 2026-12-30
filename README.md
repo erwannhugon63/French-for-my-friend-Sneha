@@ -12,6 +12,7 @@ A friendly French learning app made for Sneha.
 - Smart review based on mistakes, with flashcards
 - A daily writing challenge to copy and send to Erwann
 - Progress, XP and daily streak saved on the device — no account needed
+- Options menu (⚙️): French voice choice, voice speed, app sounds and progress reset
 
 Open `index.html` in a browser, or visit the GitHub Pages site.
 
